@@ -20,7 +20,7 @@ Version 0.2 needs Arcanist 0.1.0-alpha.2 or later (its settings page is drawn by
 
 Users need the **UPLOAD** permission and a library they can upload to.
 
-Its settings (tools, the server's cookies, other sites, downloads at a time, default format, quality of music videos) are in Arcanist's admin
+Its settings (tools, the server's cookies, other sites, downloads at a time, default format, quality of music videos and whether they come in compatible formats) are in Arcanist's admin
 panel, under **Extensions › YouTube Audio**, which the panel draws from the page the extension describes.
 
 If YouTube asks the server to "confirm you're not a bot", add the cookies of a YouTube session there (a `cookies.txt`

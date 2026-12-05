@@ -30,13 +30,16 @@ public enum AudioQuality
 /// <param name="DefaultFormat">The format the app suggests.</param>
 /// <param name="VideoHeight">The highest picture of the music videos brought when the user leaves it to the server (one of
 /// <see cref="VideoHeights"/>): taller ones weigh much more (UHD, several times 1080p).</param>
+/// <param name="VideoCompatible">Bring those videos in H.264 or HEVC, which every player shows (Apple TV decodes neither AV1 nor
+/// VP9). YouTube has them up to 1080p: a taller height asked for gives the compatible one. Off: the best there is.</param>
 public sealed record YouTubeSettings(
     IReadOnlyList<string> OtherSites,
     int Concurrency,
     bool AutoUpdate,
     int MaxItems,
     AudioFormat DefaultFormat,
-    int VideoHeight = YouTubeSettings.DefaultVideoHeight)
+    int VideoHeight = YouTubeSettings.DefaultVideoHeight,
+    bool VideoCompatible = true)
 {
     public static readonly YouTubeSettings Default = new([], 2, true, 500, AudioFormat.Original);
 
@@ -58,7 +61,7 @@ public sealed record YouTubeSettings(
             .Where(s => s.Length is > 0 and <= 253 && s.Contains('.') && !UrlClassifier.IsYouTubeHost(s))
             .Distinct().Take(100).ToList(),
         Math.Clamp(Concurrency, 1, MaxConcurrency), AutoUpdate, Math.Clamp(MaxItems, 1, MaxItemsLimit), DefaultFormat,
-        ValidHeight(VideoHeight <= 0 ? DefaultVideoHeight : VideoHeight));
+        ValidHeight(VideoHeight <= 0 ? DefaultVideoHeight : VideoHeight), VideoCompatible);
 }
 
 /// <summary>Keeps the settings in the extension's data folder.</summary>

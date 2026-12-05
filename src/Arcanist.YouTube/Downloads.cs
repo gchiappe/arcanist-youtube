@@ -841,7 +841,7 @@ public sealed class DownloadQueue(
         UpdateItem(batch.Id, item.Id, i => i with { Status = ItemStatus.Downloading, Progress = 0 }, save: false);
         var lastReport = DateTime.MinValue;
         var height = YouTubeSettings.ValidHeight(batch.Settings.VideoHeight ?? settings.Current.VideoHeight);
-        var file = await ytDlp.DownloadVideoAsync(item.Url, Path.Combine(folder, "video"), height, progress =>
+        var file = await ytDlp.DownloadVideoAsync(item.Url, Path.Combine(folder, "video"), height, settings.Current.VideoCompatible, progress =>
         {
             if (progress.Fraction < 1 && DateTime.UtcNow - lastReport < TimeSpan.FromMilliseconds(400))
                 return;

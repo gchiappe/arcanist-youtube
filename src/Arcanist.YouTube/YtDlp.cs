@@ -175,11 +175,29 @@ public sealed class YtDlp(ToolManager tools, FfmpegLocator ffmpeg, ExtensionPath
         return new DownloadedFiles(file, chapters);
     }
 
+    // H.264 and HEVC, as yt-dlp names them (avc1.…, h264, hvc1.…, hev1.…, h265).
+    private const string CompatibleCodec = "[vcodec~='^(avc|h264|hvc|hev|h265)']";
+
+    /// <summary>yt-dlp's <c>-f</c> for a music video: the compatible choices first, then whatever there is.</summary>
+    internal static string VideoFormat(int maxHeight, bool compatible, bool hasFfmpeg)
+    {
+        var height = $"[height<={maxHeight}]";
+        if (!hasFfmpeg)
+        {
+            var single = $"b[ext=mp4]{height}/b[ext=mp4]";
+            return compatible ? $"b[ext=mp4]{height}{CompatibleCodec}/{single}" : single;
+        }
+        var any = $"bv*{height}[ext=mp4]+ba[ext=m4a]/bv*{height}+ba/b{height}/bv*+ba/b";
+        return compatible ? $"bv*{height}{CompatibleCodec}+ba[ext=m4a]/b{height}{CompatibleCodec}/{any}" : any;
+    }
+
     /// <summary>
     /// Downloads a video with its audio into <paramref name="folder"/> as MP4 (the best picture up to
-    /// <paramref name="maxHeight"/> joined with the best audio; without ffmpeg, the best single MP4 file).
+    /// <paramref name="maxHeight"/> joined with the best audio; without ffmpeg, the best single MP4 file). With
+    /// <paramref name="compatible"/>, an H.264 or HEVC picture first, even if a taller one exists in another codec.
     /// </summary>
-    public async Task<string> DownloadVideoAsync(string url, string folder, int maxHeight, Action<DownloadProgress> progress, CancellationToken cancellationToken)
+    public async Task<string> DownloadVideoAsync(string url, string folder, int maxHeight, bool compatible, Action<DownloadProgress> progress,
+        CancellationToken cancellationToken)
     {
         using var run = await PrepareAsync(cancellationToken);
         var (path, common) = (run.Path, run.Common);
@@ -191,9 +209,7 @@ public sealed class YtDlp(ToolManager tools, FfmpegLocator ffmpeg, ExtensionPath
             "--progress-template", $"download:{ProgressMark} %(progress.downloaded_bytes)s %(progress.total_bytes)s %(progress.total_bytes_estimate)s %(progress.speed)s %(progress.eta)s",
             "--print", $"after_move:{FileMark}%(filepath)s",
             "-o", Path.Combine(folder, "video.%(ext)s"),
-            "-f", hasFfmpeg
-                ? $"bv*[height<={maxHeight}][ext=mp4]+ba[ext=m4a]/bv*[height<={maxHeight}]+ba/b[height<={maxHeight}]/bv*+ba/b"
-                : $"b[ext=mp4][height<={maxHeight}]/b[ext=mp4]",
+            "-f", VideoFormat(maxHeight, compatible, hasFfmpeg),
         };
         if (hasFfmpeg)
             arguments.AddRange(["--merge-output-format", "mp4"]);

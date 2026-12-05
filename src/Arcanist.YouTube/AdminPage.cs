@@ -56,6 +56,7 @@ public sealed class YouTubeAdminPage(ToolManager tools, SettingsStore settings, 
                 AdminBlock.Field("defaultFormat", t.DefaultFormat, AdminFieldType.Select, current.DefaultFormat.ToString(), options: formats),
                 AdminBlock.Field("videoHeight", t.VideoHeight, AdminFieldType.Select, current.VideoHeight.ToString(CultureInfo.InvariantCulture), t.VideoHeightHelp,
                     options: YouTubeSettings.VideoHeights.Select(h => new AdminOption(h.ToString(CultureInfo.InvariantCulture), Texts.Height(h))).ToList()),
+                AdminBlock.Field("videoCompatible", t.VideoCompatible, AdminFieldType.Switch, current.VideoCompatible, t.VideoCompatibleHelp),
                 AdminBlock.Field("concurrency", t.Concurrency, AdminFieldType.Number, current.Concurrency, min: 1, max: YouTubeSettings.MaxConcurrency),
                 AdminBlock.Field("maxItems", t.MaxItems, AdminFieldType.Number, current.MaxItems, t.MaxItemsHelp, min: 1, max: YouTubeSettings.MaxItemsLimit),
                 AdminBlock.Field("autoUpdate", t.AutoUpdate, AdminFieldType.Switch, current.AutoUpdate, t.AutoUpdateHelp),
@@ -89,7 +90,8 @@ public sealed class YouTubeAdminPage(ToolManager tools, SettingsStore settings, 
             values.TryGetValue("autoUpdate", out var update) && update.ValueKind is JsonValueKind.True or JsonValueKind.False ? update.GetBoolean() : current.AutoUpdate,
             Number("maxItems") ?? current.MaxItems,
             format,
-            Text("videoHeight") is { } height && int.TryParse(height, CultureInfo.InvariantCulture, out var h) ? h : current.VideoHeight).Normalized();
+            Text("videoHeight") is { } height && int.TryParse(height, CultureInfo.InvariantCulture, out var h) ? h : current.VideoHeight,
+            values.TryGetValue("videoCompatible", out var compatible) && compatible.ValueKind is JsonValueKind.True or JsonValueKind.False ? compatible.GetBoolean() : current.VideoCompatible).Normalized();
         settings.Save(saved);
         queue.Wake();
 
@@ -187,6 +189,9 @@ public sealed class YouTubeAdminPage(ToolManager tools, SettingsStore settings, 
         public string VideoHeight => S("Calidad de los videoclips", "Quality of music videos");
         public string VideoHeightHelp => S("La que se usa cuando el usuario la deja en «la del servidor». Más alta pesa mucho más (un UHD, varias veces un 1080p).",
             "Used when the user leaves it to the server. Higher weighs much more (UHD, several times 1080p).");
+        public string VideoCompatible => S("Videoclips en formatos compatibles (H.264 o HEVC)", "Music videos in compatible formats (H.264 or HEVC)");
+        public string VideoCompatibleHelp => S("Se ven en todos los reproductores, también en Apple TV, que no admite AV1 ni VP9. YouTube los tiene hasta 1080p: para 1440p o 4K, apágalo.",
+            "Every player shows them, Apple TV too, which takes neither AV1 nor VP9. YouTube has them up to 1080p: for 1440p or 4K, switch it off.");
         public static string Height(int height) => height switch
         {
             2160 => "2160p (4K UHD)",

@@ -661,6 +661,8 @@ public sealed class YouTubeTests : IAsyncDisposable
         Assert.Single(Directory.GetFiles(_music, "*.wav", SearchOption.AllDirectories).Concat(Directory.GetFiles(_music, "*.opus", SearchOption.AllDirectories))
             .Concat(Directory.GetFiles(_music, "*.m4a", SearchOption.AllDirectories)));
         Assert.Contains(Calls(), call => call.Contains("height<=720", StringComparison.Ordinal));
+        // H.264 or HEVC first unless the administrator says otherwise: not every player shows AV1 or VP9.
+        Assert.Contains(Calls(), call => call.Contains("[vcodec~='^(avc|h264|hvc|hev|h265)']", StringComparison.Ordinal));
         Assert.DoesNotContain(Calls(), call => call.Contains("height<=1080", StringComparison.Ordinal));
     }
 
